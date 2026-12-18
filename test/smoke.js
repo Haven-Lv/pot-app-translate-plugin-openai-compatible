@@ -32,12 +32,13 @@ function okChoice(content) {
 function sseWindowFetch(chunks) {
     const encoder = new TextEncoder()
     let i = 0
-    return async () => ({
+    return async (_url, options) => ({
         ok: true,
         status: 200,
         headers: { get: () => 'text/event-stream' },
         body: {
             getReader() {
+                assert.equal(new Headers(options.headers).has('User-Agent'), false)
                 return {
                     async read() {
                         if (i < chunks.length) {
@@ -189,18 +190,22 @@ async function main() {
     }
     console.log('✓ 流式翻译(SSE 分片拼接 / 思考进度占位)')
 
-    // 5. 流式失败自动降级:window 不存在时回退 tauriFetch,并给出提示
+    // 5. 浏览器请求失败时回退 tauriFetch,由 Pot 显示原有加载状态
     {
         const { value, results, calls } = await run(
             { requestPath: 'https://api.deepseek.com', apiKey: 'sk', model: 'deepseek-chat' },
-            { tauriHandler: () => okChoice('降级结果') }
+            {
+                windowFetch: async () => { throw new TypeError('Failed to fetch') },
+                tauriHandler: () => okChoice('降级结果'),
+            }
         )
         assert.strictEqual(value, '降级结果')
-        assert.ok(results.some((r) => r.includes('不支持流式')), '降级时应提示正在等待完整回复')
+        assert.deepStrictEqual(results, [], '降级等待期间不应把提示写入翻译结果')
+        assert.strictEqual(calls.length, 1, '降级后应只发起一次非流式请求')
         assert.strictEqual(calls[0].options.body.payload.messages.length, 2, '降级后应走非流式请求')
         assert.strictEqual(calls[0].options.body.payload.stream, false, '非流式请求应显式 stream:false')
     }
-    console.log('✓ 流式不可用时自动降级非流式(带提示)')
+    console.log('✓ 流式不可用时自动降级非流式(保留加载状态)')
 
     // 6. 服务端忽略 stream 返回完整 JSON
     {

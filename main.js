@@ -306,9 +306,7 @@ async function translate(text, from, to, options) {
                 if (!e?.useFallback) {
                     throw e
                 }
-                // 跨域等原因导致窗口 fetch 不可用(服务端未返回跨域响应头),
-                // 自动降级为非流式请求,期间给出提示避免界面看起来卡住
-                setResult?.('⏳ 该服务暂不支持流式输出(缺少跨域响应头),正在等待完整回复…')
+                // 保持 Pot 自带的加载状态,直到原生请求返回译文或错误。
             }
         }
         return await chatOnce(chatUrl, headers, requestBody, tauriFetch)

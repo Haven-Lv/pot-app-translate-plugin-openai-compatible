@@ -56,9 +56,11 @@
 | `aliyuncs.com`(阿里百炼) | `enable_thinking: false` |
 | 端口 `11434`(Ollama 默认) | `think: false` |
 | 其他(OpenAI、Kimi、Gemini 兼容层、中转网关如 magpie 等) | `reasoning_effort: "none"`(真正关闭)/ `"high"`;若接口不认 `none` 返回 400/422,插件自动退回 `"low"` 重试 |
-| 流式输出 | 默认开启;服务端不支持跨域流式时自动回退到非流式并提示,一般无需关闭 |
+| 流式输出 | 默认开启。Pot 的网页环境无法发起或读取流式请求时，自动改用非流式请求 |
 
-> **流式输出的限制**:pot 网页环境里的流式请求要求服务端返回跨域(CORS)响应头。OpenAI、DeepSeek 等官方接口支持;部分本地网关/代理(如 magpie)不返回 CORS 头,插件会自动降级为非流式请求并显示「⏳ 正在等待完整回复」提示——这是插件体系下能做到的最优行为,不是故障。若你的网关可配置 CORS(允许 `https://tauri.localhost` 来源),开启后即可恢复流式。
+> Pot 的网页环境发起跨域流式请求时，网关需要允许来自 Pot 的请求来源。自动改用非流式请求后，Pot 会保持加载状态，直到收到完整译文或错误。
+
+使用本地 Magpie 并希望启用流式输出时，请在 Magpie 的跨域来源白名单中允许 Pot 的实际来源（例如 Windows 上的 `http://tauri.localhost`），并在 Pot 的「API 密钥」中填写已启用的 [Magpie 网关密钥](https://usemagpie.ai/docs/remote)。即使同一地址的原生请求可以使用占位密钥，跨域请求也需要有效的网关密钥，否则 Magpie 会返回 401。
 
 ### 首次使用建议流程
 
